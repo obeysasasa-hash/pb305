@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta property="og:title" content="Private build">
+<meta property="og:description" content="Private build">
+<meta name="twitter:title" content="Private build">
+<meta name="description" content="Private build">
+<title>Private build</title>
+<meta name="claude:search" content="A private, key-locked build of a 2D pixel-art game. Type the access key to unlock it and play in the browser. Dark neon lock screen with a key field and a loading bar.">
+<link rel="icon" href="favicon.svg">
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#05030a;color:#eee;font-family:ui-monospace,Menlo,Consolas,monospace}
+  body{display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .bg{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 120%,rgba(255,61,154,.25),transparent 60%),radial-gradient(ellipse at 50% -20%,rgba(25,227,208,.18),transparent 55%);pointer-events:none}
+  .scan{position:fixed;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px);pointer-events:none}
+  .card{position:relative;width:min(420px,92vw);padding:28px 26px 22px;border:2px solid #19e3d0;border-radius:10px;background:rgba(10,6,20,.92);box-shadow:0 0 40px rgba(25,227,208,.15),inset 0 0 30px rgba(255,61,154,.06)}
+  .card.bad{border-color:#ff3040;animation:shake .4s}
+  @keyframes shake{20%{transform:translateX(-10px)}40%{transform:translateX(9px)}60%{transform:translateX(-6px)}80%{transform:translateX(4px)}}
+  h1{margin:0 0 2px;font-size:22px;letter-spacing:2px;color:#fff;text-shadow:-2px 0 #ff2050,2px 0 #19e3d0}
+  h1 b{color:#ffd84a}
+  .sub{font-size:11px;letter-spacing:4px;color:#ff3d9a;margin-bottom:22px}
+  .flag{height:4px;background:linear-gradient(90deg,#00209F 50%,#D21034 50%);margin:0 0 20px;border-radius:2px}
+  label{font-size:11px;letter-spacing:2px;color:#9aa}
+  .row{display:flex;gap:8px;margin:6px 0 12px}
+  input[type=password],input[type=text]{flex:1;min-width:0;padding:12px;font:inherit;font-size:16px;letter-spacing:1px;color:#fff;background:#0b0816;border:1px solid #3a2a50;border-radius:6px;outline:none}
+  input:focus{border-color:#19e3d0}
+  .bad input{border-color:#ff3040;color:#ff8080}
+  .eye{width:46px;border:1px solid #3a2a50;background:#0b0816;color:#aaa;border-radius:6px;font-size:18px;cursor:pointer}
+  .chk{display:flex;align-items:center;gap:8px;font-size:12px;color:#bbb;margin-bottom:16px;cursor:pointer}
+  button.go{width:100%;padding:13px;font:inherit;font-size:15px;font-weight:bold;letter-spacing:3px;color:#05030a;background:#ffd84a;border:0;border-radius:6px;cursor:pointer}
+  button.go:disabled{background:#4a4530;color:#888;cursor:default}
+  .msg{min-height:18px;margin-top:12px;font-size:13px;text-align:center}
+  .msg.err{color:#ff5060}.msg.ok{color:#3fe07a}
+  .bar{height:6px;background:#1a1426;border-radius:3px;overflow:hidden;margin-top:14px}
+  .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff3d9a,#19e3d0);transition:width .15s}
+  .pct{font-size:11px;color:#888;margin-top:6px;text-align:center}
+  .foot{margin-top:16px;font-size:10px;color:#555;text-align:center;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="bg"></div><div class="scan"></div>
+<form class="card" id="card" autocomplete="off">
+  <h1>PLOT BOYS<b>: 305</b></h1>
+  <div class="sub">PRIVATE BUILD</div>
+  <div class="flag"></div>
+  <label for="k">ACCESS KEY</label>
+  <div class="row"><input id="k" type="password" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="xxxxx-xxxxx-xxxxx-xxxxx"><button type="button" class="eye" id="eye" aria-label="show key">👁</button></div>
+  <label class="chk"><input type="checkbox" id="rem"> Remember this device</label>
+  <button class="go" id="go" type="submit">UNLOCK</button>
+  <div class="msg" id="msg"></div>
+  <div class="bar"><i id="bar"></i></div>
+  <div class="pct" id="pct">loading the trap… 0%</div>
+  <div class="foot">invite only · don't share the link or the key</div>
+</form>
+<script>
+(function () {
+  const PARTS = ["game.0.bin", "game.1.bin"], SIZE = 26115127, B64 = false, $ = id => document.getElementById(id);
+  const card = $('card'), inp = $('k'), go = $('go'), msg = $('msg'), bar = $('bar'), pct = $('pct'), rem = $('rem');
+  const say = (t, c) => { msg.textContent = t; msg.className = 'msg' + (c ? ' ' + c : ''); };
+  const b64 = u => btoa(String.fromCharCode.apply(null, u)), unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
+  $('eye').onclick = () => { inp.type = inp.type === 'password' ? 'text' : 'password'; inp.focus(); };
+  if (!window.crypto || !crypto.subtle || typeof DecompressionStream === 'undefined') { say('This browser is too old for the private build. Use the newest Chrome, Safari or Firefox.', 'err'); go.disabled = true; return; }
+
+  // ---- download the encrypted game in the background while you type ----
+  let bin = null, dlErr = null;
+  const dl = (async () => {
+    const buf = new Uint8Array(SIZE); let off = 0;
+    for (const p of PARTS) {
+      const r = await fetch(p); if (!r.ok) throw new Error('download failed (' + r.status + ')');
+      const rd = r.body.getReader();
+      for (;;) { const { done, value } = await rd.read(); if (done) break; buf.set(value, off); off += value.length; const f = Math.min(1, off / SIZE); bar.style.width = (f * 100).toFixed(1) + '%'; pct.textContent = 'loading the trap… ' + Math.floor(f * 100) + '%'; }
+    }
+    if (off !== SIZE) throw new Error('download incomplete');
+    let out = buf;
+    if (B64) { pct.textContent = 'unpacking…'; await new Promise(r => setTimeout(r, 20)); const s = atob(new TextDecoder().decode(buf).replace(/\s+/g, '')); out = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i); }
+    pct.textContent = 'ready ✓'; bin = out; return out;
+  })().catch(e => { dlErr = e; pct.textContent = 'download error — refresh the page'; throw e; });
+
+  const parse = b => { const M = [80, 66, 51, 48, 53, 1]; for (let i = 0; i < 6; i++) if (b[i] !== M[i]) throw new Error('bad file'); const iter = new DataView(b.buffer, 6, 4).getUint32(0); return { iter, salt: b.subarray(10, 26), iv: b.subarray(26, 38), ct: b.subarray(38) }; };
+  const derive = async (key, salt, iter) => { const km = await crypto.subtle.importKey('raw', new TextEncoder().encode(key), 'PBKDF2', false, ['deriveBits']); return new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: iter, hash: 'SHA-256' }, km, 256)); };
+  const open = async raw => {
+    const H = parse(bin), k = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
+    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: H.iv }, k, H.ct); // throws on a wrong key
+    say('unlocked ✓ starting…', 'ok');
+    const html = await new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+    // claude.ai artifact: ask for the save-file download helper now, before the game replaces this page
+    try { if (window.claude && window.claude.use && !window.__pbDLP) window.__pbDLP = window.claude.use('downloads'); } catch (e) {}
+    setTimeout(() => { document.open(); document.write(html); document.close(); }, 30);
+  };
+
+  // ---- wrong-key cooldown: 5 misses = 60s ----
+  const cool = () => { const f = store.get('pb305_fail') || { n: 0, until: 0 }; return f.until > Date.now() ? Math.ceil((f.until - Date.now()) / 1000) : 0; };
+  let cdT = null; const showCool = () => { const s = cool(); if (s > 0) { go.disabled = true; say('Too many wrong tries. Wait ' + s + 's.', 'err'); clearTimeout(cdT); cdT = setTimeout(showCool, 1000); } else { go.disabled = false; if (/Wait/.test(msg.textContent)) say(''); } };
+  showCool();
+
+  card.addEventListener('submit', async e => {
+    e.preventDefault(); if (cool()) return showCool();
+    const key = inp.value.trim(); if (!key) { inp.focus(); return; }
+    go.disabled = true; card.classList.remove('bad');
+    try {
+      if (!bin) { say('finishing download…'); await dl; }
+      say('checking key…'); const H = parse(bin), raw = await derive(key, H.salt, H.iter);
+      try { await open(raw); } catch (err) {
+        if (err && err.name === 'OperationError') {
+          const f = store.get('pb305_fail') || { n: 0, until: 0 }; f.n++; if (f.n >= 5) { f.n = 0; f.until = Date.now() + 60000; } store.set('pb305_fail', f);
+          void card.offsetWidth; card.classList.add('bad'); say('Wrong key', 'err'); inp.select(); go.disabled = false; return showCool();
+        } throw err;
+      }
+      store.del('pb305_fail'); if (rem.checked) store.set('pb305_k', { s: b64(H.salt), k: b64(raw) }); else store.del('pb305_k');
+    } catch (err) { say(dlErr ? 'Download failed — check your connection and refresh.' : 'Something went wrong: ' + (err && err.message || err), 'err'); go.disabled = false; }
+  });
+
+  // ---- remembered device: unlock automatically (only for this exact build) ----
+  const R = store.get('pb305_k');
+  if (R && R.s && R.k) { rem.checked = true; say('remembered device — unlocking…'); go.disabled = true;
+    dl.then(async () => { const H = parse(bin); if (b64(H.salt) !== R.s) { store.del('pb305_k'); say('New build — enter the key again.'); go.disabled = false; return; }
+      try { await open(unb64(R.k)); } catch (e) { store.del('pb305_k'); say('Enter the key.'); go.disabled = false; } }).catch(() => {});
+  } else inp.focus();
+})();
+</script>
+</body>
+</html>
