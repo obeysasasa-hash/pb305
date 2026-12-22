@@ -40,6 +40,7 @@
   .bar{height:6px;background:#1a1426;border-radius:3px;overflow:hidden;margin-top:14px}
   .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff3d9a,#19e3d0);transition:width .15s}
   .pct{font-size:11px;color:#888;margin-top:6px;text-align:center}
+  .again{display:block;margin:10px auto 0;padding:10px 22px;font:inherit;font-size:13px;font-weight:bold;letter-spacing:2px;color:#05030a;background:#19e3d0;border:0;border-radius:6px;cursor:pointer}.again[hidden]{display:none}
   .foot{margin-top:16px;font-size:10px;color:#555;text-align:center;line-height:1.6}
 </style>
 </head>
@@ -56,11 +57,12 @@
   <div class="msg" id="msg"></div>
   <div class="bar"><i id="bar"></i></div>
   <div class="pct" id="pct">loading the trap… 0%</div>
+  <button type="button" class="again" id="again" hidden>TRY AGAIN</button>
   <div class="foot">invite only · don't share the link or the key</div>
 </form>
 <script>
 (function () {
-  const PARTS = ["game.0.bin", "game.1.bin"], SIZE = 26553700, B64 = false, $ = id => document.getElementById(id);
+  const PARTS = [["game-1cdce12f.0.bin", 2097152], ["game-1cdce12f.1.bin", 2097152], ["game-1cdce12f.2.bin", 2097152], ["game-1cdce12f.3.bin", 2097152], ["game-1cdce12f.4.bin", 2097152], ["game-1cdce12f.5.bin", 2097152], ["game-1cdce12f.6.bin", 2097152], ["game-1cdce12f.7.bin", 2097152], ["game-1cdce12f.8.bin", 2097152], ["game-1cdce12f.9.bin", 2097152], ["game-1cdce12f.10.bin", 2097152], ["game-1cdce12f.11.bin", 2097152], ["game-1cdce12f.12.bin", 1387876]], B64 = false, $ = id => document.getElementById(id);
   const card = $('card'), inp = $('k'), go = $('go'), msg = $('msg'), bar = $('bar'), pct = $('pct'), rem = $('rem');
   const say = (t, c) => { msg.textContent = t; msg.className = 'msg' + (c ? ' ' + c : ''); };
   const b64 = u => btoa(String.fromCharCode.apply(null, u)), unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
@@ -69,19 +71,48 @@
   if (!window.crypto || !crypto.subtle || typeof DecompressionStream === 'undefined') { say('This browser is too old for the private build. Use the newest Chrome, Safari or Firefox.', 'err'); go.disabled = true; return; }
 
   // ---- download the encrypted game in the background while you type ----
-  let bin = null, dlErr = null;
-  const dl = (async () => {
-    const buf = new Uint8Array(SIZE); let off = 0;
-    for (const p of PARTS) {
-      const r = await fetch(p); if (!r.ok) throw new Error('download failed (' + r.status + ')');
-      const rd = r.body.getReader();
-      for (;;) { const { done, value } = await rd.read(); if (done) break; buf.set(value, off); off += value.length; const f = Math.min(1, off / SIZE); bar.style.width = (f * 100).toFixed(1) + '%'; pct.textContent = 'loading the trap… ' + Math.floor(f * 100) + '%'; }
+  // Small pieces, each one retried on its own: a dropped connection only costs that piece, never the whole download.
+  let bin = null, dlErr = null, dl = null;
+  const TOTAL = PARTS.reduce((a, p) => a + p[1], 0), done = PARTS.map(() => null), got = PARTS.map(() => 0), again = $('again');
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const online = () => navigator.onLine === false ? new Promise(r => { const t = setTimeout(r, 15000); addEventListener('online', () => { clearTimeout(t); r(); }, { once: true }); }) : null;
+  const paint = note => { const f = Math.min(1, got.reduce((a, b) => a + b, 0) / TOTAL); bar.style.width = (f * 100).toFixed(1) + '%'; pct.textContent = (note || 'loading the trap…') + ' ' + Math.floor(f * 100) + '%'; };
+  const piece = async i => {
+    const [name, size] = PARTS[i]; let last = null;
+    for (let n = 0; n < 7; n++) {
+      if (n) { got[i] = 0; paint('connection dropped, retrying…'); await wait(Math.min(8000, 500 * 2 ** (n - 1))); await online(); }
+      const ac = new AbortController(); let idle = setTimeout(() => ac.abort(), 25000); const alive = () => { clearTimeout(idle); idle = setTimeout(() => ac.abort(), 25000); };
+      try {
+        const r = await fetch(n ? name + '?r=' + Date.now() : name, { signal: ac.signal, cache: n ? 'reload' : 'default' });
+        if (!r.ok) { const e = new Error('server said ' + r.status); e.status = r.status; throw e; }
+        const buf = new Uint8Array(size); let off = 0;
+        if (r.body && r.body.getReader) { const rd = r.body.getReader(); for (;;) { const { done: end, value } = await rd.read(); if (end) break; alive(); if (off + value.length > size) throw new Error('old copy in the browser cache'); buf.set(value, off); off += value.length; got[i] = off; paint(); } }
+        else { const b = new Uint8Array(await r.arrayBuffer()); if (b.length !== size) throw new Error('piece came in broken'); buf.set(b); off = size; }
+        if (off !== size) throw new Error('connection cut off');
+        got[i] = size; done[i] = buf; paint(); return;
+      } catch (e) { last = e && e.name === 'AbortError' ? new Error('connection stalled') : e; if (e && e.status === 404) { e.gone = true; throw e; } } finally { clearTimeout(idle); }
     }
-    if (off !== SIZE) throw new Error('download incomplete');
-    let out = buf;
-    if (B64) { pct.textContent = 'unpacking…'; await new Promise(r => setTimeout(r, 20)); const s = atob(new TextDecoder().decode(buf).replace(/\s+/g, '')); out = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i); }
-    pct.textContent = 'ready ✓'; bin = out; return out;
-  })().catch(e => { dlErr = e; pct.textContent = 'download error — refresh the page'; throw e; });
+    got[i] = 0; throw last;
+  };
+  const start = () => { again.hidden = true; dlErr = null; paint();
+    dl = (async () => {
+      const todo = PARTS.map((_, i) => i).filter(i => !done[i]); let bad = null;
+      await Promise.all([0, 1, 2].map(async () => { while (todo.length && !bad) { try { await piece(todo.shift()); } catch (e) { bad = e; } } }));
+      if (bad) throw bad;
+      let out = new Uint8Array(TOTAL), o = 0; for (let i = 0; i < done.length; i++) { out.set(done[i], o); o += done[i].length; done[i] = null; }
+      if (B64) { pct.textContent = 'unpacking…'; await wait(20); const s = atob(new TextDecoder().decode(out).replace(/\s+/g, '')); out = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i); }
+      pct.textContent = 'ready ✓'; bin = out; return out;
+    })().catch(e => {
+      dlErr = e;
+      // this page is older than the game files on the server: load the new page once by itself
+      let once = false; try { once = !sessionStorage.getItem('pb305_re'); sessionStorage.setItem('pb305_re', '1'); } catch (x) {}
+      if (e && e.gone && once) { pct.textContent = 'new version out, reloading…'; location.replace(location.pathname + '?v=' + Date.now()); }
+      else { pct.textContent = 'download stopped: ' + (e && e.message || 'no connection'); again.hidden = false; }
+      throw e;
+    });
+    dl.catch(() => {}); return dl; };
+  again.onclick = () => { say(''); start().then(() => auto()).catch(() => {}); };
+  start();
 
   const parse = b => { const M = [80, 66, 51, 48, 53, 1]; for (let i = 0; i < 6; i++) if (b[i] !== M[i]) throw new Error('bad file'); const iter = new DataView(b.buffer, 6, 4).getUint32(0); return { iter, salt: b.subarray(10, 26), iv: b.subarray(26, 38), ct: b.subarray(38) }; };
   const derive = async (key, salt, iter) => { const km = await crypto.subtle.importKey('raw', new TextEncoder().encode(key), 'PBKDF2', false, ['deriveBits']); return new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: iter, hash: 'SHA-256' }, km, 256)); };
@@ -114,15 +145,16 @@
         } throw err;
       }
       store.del('pb305_fail'); if (rem.checked) store.set('pb305_k', { s: b64(H.salt), k: b64(raw) }); else store.del('pb305_k');
-    } catch (err) { say(dlErr ? 'Download failed — check your connection and refresh.' : 'Something went wrong: ' + (err && err.message || err), 'err'); go.disabled = false; }
+    } catch (err) { say(dlErr ? 'Download stopped. Check your internet, then tap TRY AGAIN. Your progress is kept.' : 'Something went wrong: ' + (err && err.message || err), 'err'); go.disabled = false; }
   });
 
   // ---- remembered device: unlock automatically (only for this exact build) ----
-  const R = store.get('pb305_k');
-  if (R && R.s && R.k) { rem.checked = true; say('remembered device — unlocking…'); go.disabled = true;
+  const auto = () => { const R = store.get('pb305_k'); if (!R || !R.s || !R.k) return false;
+    rem.checked = true; say('remembered device — unlocking…'); go.disabled = true;
     dl.then(async () => { const H = parse(bin); if (b64(H.salt) !== R.s) { store.del('pb305_k'); say('New build — enter the key again.'); go.disabled = false; return; }
-      try { await open(unb64(R.k)); } catch (e) { store.del('pb305_k'); say('Enter the key.'); go.disabled = false; } }).catch(() => {});
-  } else inp.focus();
+      try { await open(unb64(R.k)); } catch (e) { store.del('pb305_k'); say('Enter the key.'); go.disabled = false; } }).catch(() => { say(''); go.disabled = false; });
+    return true; };
+  if (!auto()) inp.focus();
 })();
 </script>
 </body>
