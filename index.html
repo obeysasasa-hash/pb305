@@ -60,7 +60,7 @@
 </form>
 <script>
 (function () {
-  const PARTS = ["game.0.bin", "game.1.bin"], SIZE = 26553405, B64 = false, $ = id => document.getElementById(id);
+  const PARTS = ["game.0.bin", "game.1.bin"], SIZE = 26553465, B64 = false, $ = id => document.getElementById(id);
   const card = $('card'), inp = $('k'), go = $('go'), msg = $('msg'), bar = $('bar'), pct = $('pct'), rem = $('rem');
   const say = (t, c) => { msg.textContent = t; msg.className = 'msg' + (c ? ' ' + c : ''); };
   const b64 = u => btoa(String.fromCharCode.apply(null, u)), unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
