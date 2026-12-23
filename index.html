@@ -64,7 +64,7 @@
 </form>
 <script>
 (function () {
-  const PARTS = [["game-1c91dcdb.0.bin", 2097152], ["game-1c91dcdb.1.bin", 2097152], ["game-1c91dcdb.2.bin", 377009]], B64 = false, $ = id => document.getElementById(id);
+  const PARTS = [["game-dd1b03bc.0.bin", 2097152], ["game-dd1b03bc.1.bin", 2097152], ["game-dd1b03bc.2.bin", 377385]], B64 = false, $ = id => document.getElementById(id);
   const card = $('card'), inp = $('k'), go = $('go'), msg = $('msg'), bar = $('bar'), pct = $('pct'), rem = $('rem');
   const say = (t, c) => { msg.textContent = t; msg.className = 'msg' + (c ? ' ' + c : ''); };
   const b64 = u => btoa(String.fromCharCode.apply(null, u)), unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
