@@ -42,6 +42,8 @@
   .pct{font-size:11px;color:#888;margin-top:6px;text-align:center}
   .again{display:block;margin:10px auto 0;padding:10px 22px;font:inherit;font-size:13px;font-weight:bold;letter-spacing:2px;color:#05030a;background:#19e3d0;border:0;border-radius:6px;cursor:pointer}.again[hidden]{display:none}
   .foot{margin-top:16px;font-size:10px;color:#555;text-align:center;line-height:1.6}
+  /* a phone turned sideways: everything fits, and it can scroll when the keyboard is up */
+  @media (max-height:470px){body{overflow:auto;align-items:flex-start}.card{width:min(600px,94vw);margin:auto;padding:12px 20px 10px}h1{display:inline-block;margin:0 12px 0 0;font-size:18px}.sub{display:inline-block;margin:0;font-size:10px}.flag{margin:8px 0 10px}.row{margin:4px 0 8px}.chk{margin-bottom:9px}button.go{padding:11px}.msg{min-height:15px;margin-top:6px}.bar{margin-top:6px}.pct{margin-top:4px}.foot{margin-top:4px}.again{margin-top:6px;padding:8px 20px}}
 </style>
 </head>
 <body>
@@ -62,7 +64,7 @@
 </form>
 <script>
 (function () {
-  const PARTS = [["game-e392532c.0.bin", 2097152], ["game-e392532c.1.bin", 2097152], ["game-e392532c.2.bin", 2097152], ["game-e392532c.3.bin", 2097152], ["game-e392532c.4.bin", 2097152], ["game-e392532c.5.bin", 2097152], ["game-e392532c.6.bin", 2097152], ["game-e392532c.7.bin", 2097152], ["game-e392532c.8.bin", 2097152], ["game-e392532c.9.bin", 2097152], ["game-e392532c.10.bin", 2097152], ["game-e392532c.11.bin", 2097152], ["game-e392532c.12.bin", 1988152]], B64 = false, $ = id => document.getElementById(id);
+  const PARTS = [["game-fc95599f.0.bin", 2097152], ["game-fc95599f.1.bin", 2097152], ["game-fc95599f.2.bin", 2097152], ["game-fc95599f.3.bin", 2097152], ["game-fc95599f.4.bin", 2097152], ["game-fc95599f.5.bin", 2097152], ["game-fc95599f.6.bin", 2097152], ["game-fc95599f.7.bin", 2097152], ["game-fc95599f.8.bin", 2097152], ["game-fc95599f.9.bin", 2097152], ["game-fc95599f.10.bin", 2097152], ["game-fc95599f.11.bin", 2097152], ["game-fc95599f.12.bin", 1989935]], B64 = false, $ = id => document.getElementById(id);
   const card = $('card'), inp = $('k'), go = $('go'), msg = $('msg'), bar = $('bar'), pct = $('pct'), rem = $('rem');
   const say = (t, c) => { msg.textContent = t; msg.className = 'msg' + (c ? ' ' + c : ''); };
   const b64 = u => btoa(String.fromCharCode.apply(null, u)), unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
