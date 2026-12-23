@@ -1,2 +1,8 @@
 User-agent: *
-Disallow: /
+Allow: /$
+Allow: /preview.jpg
+Allow: /favicon.svg
+Disallow: /*.bin
+Disallow: /*.txt
+
+Sitemap: https://boofdaplot.com/sitemap.xml
