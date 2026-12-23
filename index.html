@@ -64,7 +64,7 @@
 </form>
 <script>
 (function () {
-  const PARTS = [["game-5e4aeaa1.0.bin", 2097152], ["game-5e4aeaa1.1.bin", 2097152], ["game-5e4aeaa1.2.bin", 2097152], ["game-5e4aeaa1.3.bin", 2097152], ["game-5e4aeaa1.4.bin", 2097152], ["game-5e4aeaa1.5.bin", 2097152], ["game-5e4aeaa1.6.bin", 2097152], ["game-5e4aeaa1.7.bin", 2097152], ["game-5e4aeaa1.8.bin", 2097152], ["game-5e4aeaa1.9.bin", 2097152], ["game-5e4aeaa1.10.bin", 2097152], ["game-5e4aeaa1.11.bin", 2097152], ["game-5e4aeaa1.12.bin", 2097152], ["game-5e4aeaa1.13.bin", 4705]], B64 = false, $ = id => document.getElementById(id);
+  const PARTS = [["game-10860794.0.bin", 2097152], ["game-10860794.1.bin", 2097152], ["game-10860794.2.bin", 2097152], ["game-10860794.3.bin", 2097152], ["game-10860794.4.bin", 2097152], ["game-10860794.5.bin", 2097152], ["game-10860794.6.bin", 2097152], ["game-10860794.7.bin", 2097152], ["game-10860794.8.bin", 2097152], ["game-10860794.9.bin", 2097152], ["game-10860794.10.bin", 2097152], ["game-10860794.11.bin", 2097152], ["game-10860794.12.bin", 2097152], ["game-10860794.13.bin", 12435]], B64 = false, $ = id => document.getElementById(id);
   const card = $('card'), inp = $('k'), go = $('go'), msg = $('msg'), bar = $('bar'), pct = $('pct'), rem = $('rem');
   const say = (t, c) => { msg.textContent = t; msg.className = 'msg' + (c ? ' ' + c : ''); };
   const b64 = u => btoa(String.fromCharCode.apply(null, u)), unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
