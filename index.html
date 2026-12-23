@@ -64,12 +64,34 @@
 </form>
 <script>
 (function () {
-  const PARTS = [["game-1583c908.0.bin", 2097152], ["game-1583c908.1.bin", 2097152], ["game-1583c908.2.bin", 96728]], B64 = false, $ = id => document.getElementById(id);
+  const PARTS = [["game-4f3d5538.0.bin", 2097152], ["game-4f3d5538.1.bin", 2097152], ["game-4f3d5538.2.bin", 97641]], B64 = false, $ = id => document.getElementById(id);
   const card = $('card'), inp = $('k'), go = $('go'), msg = $('msg'), bar = $('bar'), pct = $('pct'), rem = $('rem');
   const say = (t, c) => { msg.textContent = t; msg.className = 'msg' + (c ? ' ' + c : ''); };
   const b64 = u => btoa(String.fromCharCode.apply(null, u)), unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
   const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
   $('eye').onclick = () => { inp.type = inp.type === 'password' ? 'text' : 'password'; inp.focus(); };
+
+  // ---- the game moved here from the old address: bring the old save over, once ----
+  const OLD = 'https://obeysasasa-hash.github.io/', HERE = location.hostname === 'boofdaplot.com' || location.hostname === 'www.boofdaplot.com';
+  if (HERE && location.protocol === 'http:') { location.replace('https://' + location.host + location.pathname + location.search + location.hash); return; } // saves and the key both need the secure page
+  const LS = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } } };
+  const landed = async code => {
+    try { history.replaceState(null, '', location.pathname); } catch (e) {}
+    if (LS.get('pb305_moved')) return; if (code === 'none') { LS.set('pb305_moved', 'none'); return; }
+    const u = unb64(code.replace(/-/g, '+').replace(/_/g, '/')), o = JSON.parse(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text());
+    const d = JSON.parse(o.pb305_save); if (!d || !d.name || !d.stats) throw new Error('bad save');
+    const mine = LS.get('pb305_save'); let ok;
+    if (!mine) { ok = LS.set('pb305_save', o.pb305_save); for (const k of ['pb305_save_other', 'pb305_settings', 'pb305_introSeen']) if (o[k] && !LS.get(k)) LS.set(k, o[k]); if (ok) say('your old save made it: ' + d.name, 'ok'); }
+    else { let m = null; try { m = JSON.parse(mine); } catch (e) {} const same = m && m.runId && m.runId === d.runId; if (same) { ok = true; if ((d.savedAt || 0) > (m.savedAt || 0)) { LS.set('pb305_save_backup', mine); ok = LS.set('pb305_save', o.pb305_save); } } else ok = LS.set('pb305_save_moved', o.pb305_save); } // same game: the newer one wins. Two different games: the main menu asks which one
+    if (ok) LS.set('pb305_moved', '1');
+  };
+  const moving = async () => { // true = this page is leaving to fetch the save
+    if (!HERE) return false; const m = /^#pbmove=([\w-]+)$/.exec(location.hash); if (m) { try { await landed(m[1]); } catch (e) {} return false; }
+    if (LS.get('pb305_moved') || !LS.set('pb305_t', '1')) return false; try { if (navigator.standalone || matchMedia('(display-mode: standalone)').matches || sessionStorage.getItem('pb305_mv')) return false; } catch (e) { return false; }
+    try { const ac = new AbortController(), t = setTimeout(() => ac.abort(), 2500), r = await fetch(OLD + 'pbmove.json', { signal: ac.signal, cache: 'no-store' }); clearTimeout(t); if (!r.ok || !(await r.json()).ok) return false; } catch (e) { return false; }
+    try { sessionStorage.setItem('pb305_mv', '1'); } catch (e) { return false; } say('getting your old save…', 'ok'); location.replace(OLD + '#go'); return true;
+  };
+
   if (!window.crypto || !crypto.subtle || typeof DecompressionStream === 'undefined') { say('This browser is too old for the private build. Use the newest Chrome, Safari or Firefox.', 'err'); go.disabled = true; return; }
 
   // ---- download the encrypted game in the background while you type ----
@@ -114,7 +136,6 @@
     });
     dl.catch(() => {}); return dl; };
   again.onclick = () => { say(''); start().then(() => auto()).catch(() => {}); };
-  start();
 
   const parse = b => { const M = [80, 66, 51, 48, 53, 1]; for (let i = 0; i < 6; i++) if (b[i] !== M[i]) throw new Error('bad file'); const iter = new DataView(b.buffer, 6, 4).getUint32(0); return { iter, salt: b.subarray(10, 26), iv: b.subarray(26, 38), ct: b.subarray(38) }; };
   const derive = async (key, salt, iter) => { const km = await crypto.subtle.importKey('raw', new TextEncoder().encode(key), 'PBKDF2', false, ['deriveBits']); return new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: iter, hash: 'SHA-256' }, km, 256)); };
@@ -138,7 +159,7 @@
     const key = inp.value.trim(); if (!key) { inp.focus(); return; }
     go.disabled = true; card.classList.remove('bad');
     try {
-      if (!bin) { say('finishing download…'); await dl; }
+      await booted; if (!bin) { say('finishing download…'); await dl; }
       say('checking key…'); const H = parse(bin), raw = await derive(key, H.salt, H.iter);
       try { await open(raw); } catch (err) {
         if (err && err.name === 'OperationError') {
@@ -156,7 +177,7 @@
     dl.then(async () => { const H = parse(bin); if (b64(H.salt) !== R.s) { store.del('pb305_k'); say('New build — enter the key again.'); go.disabled = false; return; }
       try { await open(unb64(R.k)); } catch (e) { store.del('pb305_k'); say('Enter the key.'); go.disabled = false; } }).catch(() => { say(''); go.disabled = false; });
     return true; };
-  if (!auto()) inp.focus();
+  inp.focus(); const booted = moving().then(away => { if (away) return new Promise(() => {}); start(); auto(); });
 })();
 </script>
 </body>
