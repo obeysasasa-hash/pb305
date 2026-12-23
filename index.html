@@ -64,7 +64,7 @@
 </form>
 <script>
 (function () {
-  const PARTS = [["game-fc95599f.0.bin", 2097152], ["game-fc95599f.1.bin", 2097152], ["game-fc95599f.2.bin", 2097152], ["game-fc95599f.3.bin", 2097152], ["game-fc95599f.4.bin", 2097152], ["game-fc95599f.5.bin", 2097152], ["game-fc95599f.6.bin", 2097152], ["game-fc95599f.7.bin", 2097152], ["game-fc95599f.8.bin", 2097152], ["game-fc95599f.9.bin", 2097152], ["game-fc95599f.10.bin", 2097152], ["game-fc95599f.11.bin", 2097152], ["game-fc95599f.12.bin", 1989935]], B64 = false, $ = id => document.getElementById(id);
+  const PARTS = [["game-c44bf343.0.bin", 2097152], ["game-c44bf343.1.bin", 2097152], ["game-c44bf343.2.bin", 2097152], ["game-c44bf343.3.bin", 2097152], ["game-c44bf343.4.bin", 2097152], ["game-c44bf343.5.bin", 2097152], ["game-c44bf343.6.bin", 2097152], ["game-c44bf343.7.bin", 2097152], ["game-c44bf343.8.bin", 2097152], ["game-c44bf343.9.bin", 2097152], ["game-c44bf343.10.bin", 2097152], ["game-c44bf343.11.bin", 2097152], ["game-c44bf343.12.bin", 1992794]], B64 = false, $ = id => document.getElementById(id);
   const card = $('card'), inp = $('k'), go = $('go'), msg = $('msg'), bar = $('bar'), pct = $('pct'), rem = $('rem');
   const say = (t, c) => { msg.textContent = t; msg.className = 'msg' + (c ? ' ' + c : ''); };
   const b64 = u => btoa(String.fromCharCode.apply(null, u)), unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
