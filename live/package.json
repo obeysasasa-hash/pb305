@@ -1,0 +1,7 @@
+{
+  "name": "pb305-live",
+  "private": true,
+  "description": "Live player counter for boofdaplot.com",
+  "scripts": { "deploy": "wrangler deploy", "dev": "wrangler dev" },
+  "devDependencies": { "wrangler": "4.177.0" }
+}
