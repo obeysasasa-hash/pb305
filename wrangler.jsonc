@@ -1,0 +1,10 @@
+{
+  "name": "pb305-live",
+  "main": "live/src/index.js",
+  "compatibility_date": "2026-01-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "boofdaplot.com/live*", "zone_name": "boofdaplot.com" }],
+  "durable_objects": { "bindings": [{ "name": "ROOM", "class_name": "Room" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }]
+}
