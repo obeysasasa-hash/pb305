@@ -240,7 +240,7 @@ window.LK = { f: 0, ready: false, mood: '', until: 0, feel(m, s) { this.mood = m
     const html = await new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
     // claude.ai artifact: ask for the save-file download helper now, before the game replaces this page
     try { if (window.claude && window.claude.use && !window.__pbDLP) window.__pbDLP = window.claude.use('downloads'); } catch (e) {}
-    setTimeout(() => { LK.stop(); document.open(); document.write(html); document.close(); }, Math.max(30, 650 - (performance.now() - t1))); // long enough to see him smile
+    setTimeout(() => { LK.stop(); document.open(); document.write(html); document.close(); window.PB_LIVE && PB_LIVE(); }, Math.max(30, 650 - (performance.now() - t1))); // long enough to see him smile
   };
 
   // ---- wrong-key cooldown: 5 misses = 60s ----
@@ -279,13 +279,13 @@ window.LK = { f: 0, ready: false, mood: '', until: 0, feel(m, s) { this.mood = m
 (() => {
   if (!/^(www\.)?boofdaplot\.com$/.test(location.hostname) && !window.LIVE_URL) return;
   let id = ''; try { id = localStorage.getItem('pb305_live') || ''; } catch (e) {} if (!id) { id = Math.random().toString(36).slice(2, 12) + Math.random().toString(36).slice(2, 12); try { localStorage.setItem('pb305_live', id); } catch (e) {} }
-  const url = (window.LIVE_URL || 'wss://' + location.host + '/live') + '?i=' + id; let ws = null, beat = 0, fails = 0;
+  const url = (window.LIVE_URL || 'wss://' + location.host + '/live') + '?i=' + id; let ws = null, heard = 0, next = 0, fails = 0, sent = 0, clock = 0;
   const show = n => { const box = document.getElementById('live'), num = document.getElementById('liven'); if (!box || !num) return; if (n > 0) num.textContent = n.toLocaleString('en-US'); box.hidden = !(n > 0); }; // the box is gone once the game is open; the line stays, so players count too
-  const open = () => { try { ws = new WebSocket(url); } catch (e) { return; }
-    ws.onmessage = e => { if (/^\d+$/.test(e.data)) { fails = 0; show(+e.data); } };
-    ws.onopen = () => { beat = setInterval(() => { if (ws.readyState === 1) ws.send('p'); }, 45000); };
-    ws.onclose = () => { clearInterval(beat); show(0); if (++fails < 8) setTimeout(open, Math.min(60000, 2000 * 2 ** fails) * (.7 + Math.random() * .6)); }; };
-  open(); addEventListener('pageshow', e => { if (e.persisted && ws && ws.readyState > 1) { fails = 0; open(); } });
+  const lost = w => { if (w !== ws) return; ws = null; show(0); next = Date.now() + Math.min(60000, 2000 * 2 ** Math.min(fails++, 5)) * (.7 + Math.random() * .6); };
+  const open = () => { let w; try { w = ws = new WebSocket(url); } catch (e) { lost(ws); return; } heard = sent = Date.now(); w.onmessage = e => { if (w !== ws) return; heard = Date.now(); fails = 0; if (/^\d+$/.test(e.data)) show(+e.data); }; w.onclose = () => lost(w); };
+  // looks at the line every 2 seconds and opens a new one if it broke: opening the game, a locked phone, lost signal
+  const look = () => { const t = Date.now(); if (ws && (ws.readyState > 1 || t - heard > 100000)) { const w = ws; lost(w); next = Math.min(next, t); try { w.close(); } catch (e) {} } if (!ws) { if (t >= next) open(); return; } if (ws.readyState === 1 && t - sent > 40000) { sent = t; try { ws.send('p'); } catch (e) {} } };
+  window.PB_LIVE = () => { clearInterval(clock); clock = setInterval(look, 2000); look(); }; PB_LIVE();
 })();
 </script>
 <script>
