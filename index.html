@@ -153,7 +153,7 @@ window.LK = { f: 0, ready: false, mood: '', until: 0, feel(m, s) { this.mood = m
 </script>
 <script>
 (function () {
-  const PARTS = [["game-642db65a.0.bin", 2097152], ["game-642db65a.1.bin", 2097152], ["game-642db65a.2.bin", 688820]], B64 = false, $ = id => document.getElementById(id);
+  const PARTS = [["game-ca9fdb06.0.bin", 2097152], ["game-ca9fdb06.1.bin", 2097152], ["game-ca9fdb06.2.bin", 778332]], B64 = false, $ = id => document.getElementById(id);
   const card = $('card'), inp = $('k'), go = $('go'), msg = $('msg'), bar = $('bar'), pct = $('pct'), rem = $('rem');
   const say = (t, c) => { msg.textContent = t; msg.className = 'msg' + (c ? ' ' + c : ''); };
   const b64 = u => btoa(String.fromCharCode.apply(null, u)), unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
