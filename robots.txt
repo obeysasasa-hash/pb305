@@ -3,6 +3,9 @@ Allow: /$
 Allow: /preview.jpg
 Allow: /preview-2.jpg
 Allow: /favicon.svg
+Allow: /favicon.ico
+Allow: /icon-192.png
+Allow: /apple-touch-icon.png
 Disallow: /*.bin
 Disallow: /*.txt
 
