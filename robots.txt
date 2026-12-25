@@ -1,6 +1,7 @@
 User-agent: *
 Allow: /$
 Allow: /preview.jpg
+Allow: /preview-2.jpg
 Allow: /favicon.svg
 Disallow: /*.bin
 Disallow: /*.txt
